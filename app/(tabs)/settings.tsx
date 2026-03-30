@@ -16,6 +16,7 @@ export default function SettingsScreen() {
   const db = useDatabase();
   const [categories, setCategories] = useState<Category[]>([]);
   const [reminderDays, setReminderDays] = useState('7');
+  const [aiProvider, setAiProvider] = useState('dashscope');
   const [apiKey, setApiKey] = useState('');
   const [apiEndpoint, setApiEndpoint] = useState('');
   const [apiModel, setApiModel] = useState('');
@@ -24,21 +25,38 @@ export default function SettingsScreen() {
   const [catName, setCatName] = useState('');
   const [catIcon, setCatIcon] = useState('📦');
 
+  const PROVIDER_INFO: Record<string, { label: string; defaultEndpoint: string; defaultModel: string; hint: string }> = {
+    dashscope: { label: '阿里云百炼', defaultEndpoint: 'dashscope.aliyuncs.com/compatible-mode/v1', defaultModel: 'qwen-vl-max', hint: 'sk-...' },
+    mimo: { label: 'MiMo (小米内网)', defaultEndpoint: 'model.mify.ai.srv/v1', defaultModel: 'xiaomi/mimo-v2-omni', hint: 'API Key' },
+  };
+
   useFocusEffect(useCallback(() => { loadData(); }, []));
 
   async function loadData() {
-    const [cats, days, key, endpoint, model] = await Promise.all([
+    const [cats, days, provider, key, endpoint, model] = await Promise.all([
       getAllCategories(db),
       getSetting(db, 'reminder_days'),
+      getSetting(db, 'ai_provider'),
       getSetting(db, 'api_key'),
       getSetting(db, 'api_endpoint'),
       getSetting(db, 'api_model'),
     ]);
     setCategories(cats);
     setReminderDays(days ?? '7');
+    setAiProvider(provider ?? 'dashscope');
     setApiKey(key ?? '');
     setApiEndpoint(endpoint ?? '');
     setApiModel(model ?? '');
+  }
+
+  async function switchProvider(p: string) {
+    setAiProvider(p);
+    await setSetting(db, 'ai_provider', p);
+    // Clear endpoint and model so defaults apply
+    setApiEndpoint('');
+    setApiModel('');
+    await setSetting(db, 'api_endpoint', '');
+    await setSetting(db, 'api_model', '');
   }
 
   async function handleSaveReminder(value: string) {
@@ -84,24 +102,41 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>AI 识别配置</Text>
-        <Text style={styles.helpText}>配置阿里云百炼 API Key 后，拍照识别将使用 AI 视觉模型</Text>
-        <Text style={[styles.label, { marginTop: 8 }]}>API Key *</Text>
+        <Text style={styles.helpText}>配置 API Key 后，拍照识别将使用 AI 视觉模型</Text>
+
+        <Text style={[styles.label, { marginTop: 8 }]}>AI 提供商</Text>
+        <View style={styles.providerRow}>
+          {Object.entries(PROVIDER_INFO).map(([key, info]) => (
+            <TouchableOpacity
+              key={key}
+              style={[styles.providerBtn, aiProvider === key && styles.providerBtnActive]}
+              onPress={() => switchProvider(key)}
+            >
+              <Text style={[styles.providerText, aiProvider === key && styles.providerTextActive]}>
+                {info.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>API Key *</Text>
         <TextInput
           style={styles.apiInput} value={apiKey} onChangeText={setApiKey}
-          onBlur={() => { if (apiKey) setSetting(db, 'api_key', apiKey); }}
-          placeholder="sk-..." placeholderTextColor={Colors.textSecondary} secureTextEntry
+          onBlur={() => setSetting(db, 'api_key', apiKey || '')}
+          placeholder={PROVIDER_INFO[aiProvider]?.hint ?? 'API Key'} placeholderTextColor={Colors.textSecondary}
+          secureTextEntry
         />
         <Text style={styles.label}>API 地址（可选）</Text>
         <TextInput
           style={styles.apiInput} value={apiEndpoint} onChangeText={setApiEndpoint}
-          onBlur={() => { if (apiEndpoint) setSetting(db, 'api_endpoint', apiEndpoint); else setSetting(db, 'api_endpoint', ''); }}
-          placeholder="默认：dashscope.aliyuncs.com" placeholderTextColor={Colors.textSecondary}
+          onBlur={() => setSetting(db, 'api_endpoint', apiEndpoint || '')}
+          placeholder={`默认：${PROVIDER_INFO[aiProvider]?.defaultEndpoint ?? ''}`} placeholderTextColor={Colors.textSecondary}
         />
         <Text style={styles.label}>模型名称（可选）</Text>
         <TextInput
           style={styles.apiInput} value={apiModel} onChangeText={setApiModel}
-          onBlur={() => { if (apiModel) setSetting(db, 'api_model', apiModel); else setSetting(db, 'api_model', ''); }}
-          placeholder="默认：qwen-vl-max" placeholderTextColor={Colors.textSecondary}
+          onBlur={() => setSetting(db, 'api_model', apiModel || '')}
+          placeholder={`默认：${PROVIDER_INFO[aiProvider]?.defaultModel ?? ''}`} placeholderTextColor={Colors.textSecondary}
         />
       </View>
 
@@ -188,6 +223,14 @@ const styles = StyleSheet.create({
   categoryActions: { flexDirection: 'row', gap: 12 },
   aboutText: { fontSize: 13, color: Colors.textSecondary },
   helpText: { fontSize: 12, color: Colors.textSecondary, marginBottom: 4 },
+  providerRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  providerBtn: {
+    flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center',
+    backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border,
+  },
+  providerBtnActive: { backgroundColor: '#e3f2fd', borderColor: Colors.primary },
+  providerText: { fontSize: 13, color: Colors.textSecondary },
+  providerTextActive: { color: Colors.primary, fontWeight: '600' },
   apiInput: {
     backgroundColor: Colors.background, borderRadius: 8, padding: 10, fontSize: 14,
     color: Colors.text, borderWidth: 1, borderColor: Colors.border, marginBottom: 8,
