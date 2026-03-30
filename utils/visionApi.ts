@@ -33,7 +33,7 @@ export async function recognizeWithVLM(
   });
 
   const endpoint = apiEndpoint || 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
-  const modelName = model || 'qwen-vl-max-latest';
+  const modelName = model || 'qwen-vl-max';
 
   const response = await fetch(endpoint, {
     method: 'POST',

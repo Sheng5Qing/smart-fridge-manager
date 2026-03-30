@@ -101,7 +101,7 @@ export default function SettingsScreen() {
         <TextInput
           style={styles.apiInput} value={apiModel} onChangeText={setApiModel}
           onBlur={() => { if (apiModel) setSetting(db, 'api_model', apiModel); else setSetting(db, 'api_model', ''); }}
-          placeholder="默认：qwen-vl-max-latest" placeholderTextColor={Colors.textSecondary}
+          placeholder="默认：qwen-vl-max" placeholderTextColor={Colors.textSecondary}
         />
       </View>
 
