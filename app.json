@@ -19,6 +19,7 @@
         "backgroundColor": "#1976d2"
       },
       "package": "com.smartfridge.manager",
+      "usesCleartextTraffic": true,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_EXTERNAL_STORAGE",
