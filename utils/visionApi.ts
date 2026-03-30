@@ -33,7 +33,7 @@ export async function recognizeWithVLM(
   });
 
   const endpoint = apiEndpoint || 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
-  const modelName = model || 'qwen-vl-plus';
+  const modelName = model || 'qwen-vl-max-latest';
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -62,7 +62,9 @@ export async function recognizeWithVLM(
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`API请求失败 (${response.status}): ${errorText}`);
+    // Show truncated error for readability
+    const shortError = errorText.length > 200 ? errorText.slice(0, 200) + '...' : errorText;
+    throw new Error(`API错误(${response.status}) 模型:${modelName}\n${shortError}`);
   }
 
   const data = await response.json();
