@@ -18,11 +18,17 @@ export default function ScanScreen() {
   const cameraRef = useRef<CameraView>(null);
 
   useEffect(() => {
-    getSetting(db, 'api_key').then(key => setHasApiKey(!!key));
+    async function check() {
+      const p = (await getSetting(db, 'ai_provider')) ?? 'dashscope';
+      const key = await getSetting(db, `api_key_${p}`);
+      setHasApiKey(!!key);
+    }
+    check();
   }, []);
 
   async function processImage(uri: string) {
-    const apiKey = await getSetting(db, 'api_key');
+    const provider = (await getSetting(db, 'ai_provider')) ?? 'dashscope';
+    const apiKey = await getSetting(db, `api_key_${provider}`);
     if (!apiKey) {
       Alert.alert('未配置API', '请先在设置页面配置 API Key 后再使用拍照识别功能');
       return;
@@ -30,14 +36,13 @@ export default function ScanScreen() {
 
     setProcessing(true);
     try {
-      const [provider, endpoint, model] = await Promise.all([
-        getSetting(db, 'ai_provider'),
-        getSetting(db, 'api_endpoint'),
-        getSetting(db, 'api_model'),
+      const [endpoint, model] = await Promise.all([
+        getSetting(db, `api_endpoint_${provider}`),
+        getSetting(db, `api_model_${provider}`),
       ]);
 
       const result = await recognizeWithVLM(uri, {
-        provider: (provider as AIProvider) || 'dashscope',
+        provider: provider as AIProvider,
         apiKey,
         endpoint: endpoint || undefined,
         model: model || undefined,

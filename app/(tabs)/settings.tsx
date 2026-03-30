@@ -33,30 +33,38 @@ export default function SettingsScreen() {
   useFocusEffect(useCallback(() => { loadData(); }, []));
 
   async function loadData() {
-    const [cats, days, provider, key, endpoint, model] = await Promise.all([
+    const p = (await getSetting(db, 'ai_provider')) ?? 'dashscope';
+    const [cats, days, key, endpoint, model] = await Promise.all([
       getAllCategories(db),
       getSetting(db, 'reminder_days'),
-      getSetting(db, 'ai_provider'),
-      getSetting(db, 'api_key'),
-      getSetting(db, 'api_endpoint'),
-      getSetting(db, 'api_model'),
+      getSetting(db, `api_key_${p}`),
+      getSetting(db, `api_endpoint_${p}`),
+      getSetting(db, `api_model_${p}`),
     ]);
     setCategories(cats);
     setReminderDays(days ?? '7');
-    setAiProvider(provider ?? 'dashscope');
+    setAiProvider(p);
     setApiKey(key ?? '');
     setApiEndpoint(endpoint ?? '');
     setApiModel(model ?? '');
   }
 
   async function switchProvider(p: string) {
+    // Save current provider's key first
+    if (apiKey) await setSetting(db, `api_key_${aiProvider}`, apiKey);
+    if (apiEndpoint) await setSetting(db, `api_endpoint_${aiProvider}`, apiEndpoint);
+    if (apiModel) await setSetting(db, `api_model_${aiProvider}`, apiModel);
+    // Switch and load new provider's settings
     setAiProvider(p);
     await setSetting(db, 'ai_provider', p);
-    // Clear endpoint and model so defaults apply
-    setApiEndpoint('');
-    setApiModel('');
-    await setSetting(db, 'api_endpoint', '');
-    await setSetting(db, 'api_model', '');
+    const [key, endpoint, model] = await Promise.all([
+      getSetting(db, `api_key_${p}`),
+      getSetting(db, `api_endpoint_${p}`),
+      getSetting(db, `api_model_${p}`),
+    ]);
+    setApiKey(key ?? '');
+    setApiEndpoint(endpoint ?? '');
+    setApiModel(model ?? '');
   }
 
   async function handleSaveReminder(value: string) {
@@ -122,20 +130,20 @@ export default function SettingsScreen() {
         <Text style={styles.label}>API Key *</Text>
         <TextInput
           style={styles.apiInput} value={apiKey} onChangeText={setApiKey}
-          onBlur={() => setSetting(db, 'api_key', apiKey || '')}
+          onBlur={() => setSetting(db, `api_key_${aiProvider}`, apiKey || '')}
           placeholder={PROVIDER_INFO[aiProvider]?.hint ?? 'API Key'} placeholderTextColor={Colors.textSecondary}
           secureTextEntry
         />
         <Text style={styles.label}>API 地址（可选）</Text>
         <TextInput
           style={styles.apiInput} value={apiEndpoint} onChangeText={setApiEndpoint}
-          onBlur={() => setSetting(db, 'api_endpoint', apiEndpoint || '')}
+          onBlur={() => setSetting(db, `api_endpoint_${aiProvider}`, apiEndpoint || '')}
           placeholder={`默认：${PROVIDER_INFO[aiProvider]?.defaultEndpoint ?? ''}`} placeholderTextColor={Colors.textSecondary}
         />
         <Text style={styles.label}>模型名称（可选）</Text>
         <TextInput
           style={styles.apiInput} value={apiModel} onChangeText={setApiModel}
-          onBlur={() => setSetting(db, 'api_model', apiModel || '')}
+          onBlur={() => setSetting(db, `api_model_${aiProvider}`, apiModel || '')}
           placeholder={`默认：${PROVIDER_INFO[aiProvider]?.defaultModel ?? ''}`} placeholderTextColor={Colors.textSecondary}
         />
       </View>
