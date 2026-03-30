@@ -16,6 +16,9 @@ export default function SettingsScreen() {
   const db = useDatabase();
   const [categories, setCategories] = useState<Category[]>([]);
   const [reminderDays, setReminderDays] = useState('7');
+  const [apiKey, setApiKey] = useState('');
+  const [apiEndpoint, setApiEndpoint] = useState('');
+  const [apiModel, setApiModel] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [catName, setCatName] = useState('');
@@ -24,9 +27,18 @@ export default function SettingsScreen() {
   useFocusEffect(useCallback(() => { loadData(); }, []));
 
   async function loadData() {
-    const [cats, days] = await Promise.all([getAllCategories(db), getSetting(db, 'reminder_days')]);
+    const [cats, days, key, endpoint, model] = await Promise.all([
+      getAllCategories(db),
+      getSetting(db, 'reminder_days'),
+      getSetting(db, 'api_key'),
+      getSetting(db, 'api_endpoint'),
+      getSetting(db, 'api_model'),
+    ]);
     setCategories(cats);
     setReminderDays(days ?? '7');
+    setApiKey(key ?? '');
+    setApiEndpoint(endpoint ?? '');
+    setApiModel(model ?? '');
   }
 
   async function handleSaveReminder(value: string) {
@@ -68,6 +80,29 @@ export default function SettingsScreen() {
           />
           <Text style={styles.reminderUnit}>天</Text>
         </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>AI 识别配置</Text>
+        <Text style={styles.helpText}>配置阿里云百炼 API Key 后，拍照识别将使用 AI 视觉模型</Text>
+        <Text style={[styles.label, { marginTop: 8 }]}>API Key *</Text>
+        <TextInput
+          style={styles.apiInput} value={apiKey} onChangeText={setApiKey}
+          onBlur={() => { if (apiKey) setSetting(db, 'api_key', apiKey); }}
+          placeholder="sk-..." placeholderTextColor={Colors.textSecondary} secureTextEntry
+        />
+        <Text style={styles.label}>API 地址（可选）</Text>
+        <TextInput
+          style={styles.apiInput} value={apiEndpoint} onChangeText={setApiEndpoint}
+          onBlur={() => { if (apiEndpoint) setSetting(db, 'api_endpoint', apiEndpoint); else setSetting(db, 'api_endpoint', ''); }}
+          placeholder="默认：dashscope.aliyuncs.com" placeholderTextColor={Colors.textSecondary}
+        />
+        <Text style={styles.label}>模型名称（可选）</Text>
+        <TextInput
+          style={styles.apiInput} value={apiModel} onChangeText={setApiModel}
+          onBlur={() => { if (apiModel) setSetting(db, 'api_model', apiModel); else setSetting(db, 'api_model', ''); }}
+          placeholder="默认：qwen-vl-plus" placeholderTextColor={Colors.textSecondary}
+        />
       </View>
 
       <View style={styles.section}>
@@ -152,6 +187,11 @@ const styles = StyleSheet.create({
   defaultBadge: { fontSize: 11, color: Colors.textSecondary, backgroundColor: Colors.background, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
   categoryActions: { flexDirection: 'row', gap: 12 },
   aboutText: { fontSize: 13, color: Colors.textSecondary },
+  helpText: { fontSize: 12, color: Colors.textSecondary, marginBottom: 4 },
+  apiInput: {
+    backgroundColor: Colors.background, borderRadius: 8, padding: 10, fontSize: 14,
+    color: Colors.text, borderWidth: 1, borderColor: Colors.border, marginBottom: 8,
+  },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 24 },
   modalContent: { backgroundColor: Colors.card, borderRadius: 16, padding: 20 },
   modalTitle: { fontSize: 18, fontWeight: '700', color: Colors.text, marginBottom: 16 },

@@ -1,42 +1,55 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import TextRecognition from '@react-native-ml-kit/text-recognition';
 import { Ionicons } from '@expo/vector-icons';
-import { parseOcrText } from '../utils/ocrParser';
+import { recognizeWithVLM } from '../utils/visionApi';
+import { useDatabase } from '../database/provider';
+import { getSetting } from '../database/settings';
 import { Colors } from '../constants/colors';
 
 export default function ScanScreen() {
+  const db = useDatabase();
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [processing, setProcessing] = useState(false);
+  const [apiKey, setApiKey] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
 
+  useEffect(() => {
+    getSetting(db, 'api_key').then(setApiKey);
+  }, []);
+
   async function processImage(uri: string) {
+    if (!apiKey) {
+      Alert.alert('未配置API', '请先在设置页面配置阿里云百炼 API Key 后再使用拍照识别功能');
+      return;
+    }
+
     setProcessing(true);
     try {
-      const result = await TextRecognition.recognize(uri);
-      const text = result.text;
-      if (!text.trim()) {
-        Alert.alert('识别结果', '未能从图片中识别出文字，请尝试重新拍照或手动录入');
-        setProcessing(false);
-        return;
-      }
-      const parsed = parseOcrText(text);
+      const apiEndpoint = await getSetting(db, 'api_endpoint');
+      const apiModel = await getSetting(db, 'api_model');
+      const result = await recognizeWithVLM(
+        uri,
+        apiKey,
+        apiEndpoint || undefined,
+        apiModel || undefined,
+      );
+
       router.replace({
         pathname: '/add-item',
         params: {
-          prefillName: parsed.name ?? '',
-          prefillQuantity: parsed.quantity ?? '',
-          prefillExpiryDate: parsed.expiryDate ?? '',
-          prefillCategoryName: parsed.suggestedCategory ?? '',
+          prefillName: result.name,
+          prefillQuantity: result.quantity,
+          prefillExpiryDate: result.expiryDate,
+          prefillCategoryName: result.category,
           prefillImageUri: uri,
         },
       });
-    } catch (error) {
-      Alert.alert('识别失败', '处理图片时出错，请重试');
+    } catch (error: any) {
+      Alert.alert('识别失败', error.message || '处理图片时出错，请重试');
     } finally {
       setProcessing(false);
     }
@@ -73,12 +86,15 @@ export default function ScanScreen() {
         <View style={styles.overlay}>
           <View style={styles.frame} />
           <Text style={styles.hint}>将食材包装对准框内拍照</Text>
+          {!apiKey && (
+            <Text style={styles.warning}>请先在设置中配置 API Key</Text>
+          )}
         </View>
       </CameraView>
       {processing && (
         <View style={styles.processingOverlay}>
           <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.processingText}>正在识别...</Text>
+          <Text style={styles.processingText}>AI 正在识别...</Text>
         </View>
       )}
       <View style={styles.controls}>
@@ -101,6 +117,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   frame: { width: 280, height: 200, borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 12 },
   hint: { color: 'rgba(255,255,255,0.8)', fontSize: 14, marginTop: 16 },
+  warning: { color: '#ff9800', fontSize: 13, marginTop: 8, fontWeight: '600' },
   processingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center' },
   processingText: { color: '#fff', fontSize: 16, marginTop: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 24, backgroundColor: '#000' },
