@@ -29,7 +29,7 @@ export async function recognizeWithVLM(
   model?: string,
 ): Promise<VisionResult> {
   const base64 = await FileSystem.readAsStringAsync(imageUri, {
-    encoding: FileSystem.EncodingType.Base64,
+    encoding: 'base64' as any,
   });
 
   const endpoint = apiEndpoint || 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
