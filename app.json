@@ -19,13 +19,41 @@
         "backgroundColor": "#1976d2"
       },
       "package": "com.smartfridge.manager",
-      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE", "NOTIFICATIONS"]
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
-      ["expo-camera", { "cameraPermission": "需要使用相机拍照识别食材" }],
-      ["expo-image-picker", { "photosPermission": "需要访问相册选择食材图片" }],
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#1976d2" }]
-    ]
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "需要使用相机拍照识别食材"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "需要访问相册选择食材图片"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1976d2"
+        }
+      ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6fb97817-03ff-4f27-9aa1-c4121cdc8be0"
+      }
+    },
+    "owner": "shengqing"
   }
 }
