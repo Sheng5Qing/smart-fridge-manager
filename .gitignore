@@ -42,3 +42,6 @@ yarn-error.*
 
 # superpowers brainstorm sessions
 .superpowers/
+
+# APK files
+*.apk
